@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Logs - Smart Attendance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="admin-body">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/admin">
+                <i class="fas fa-building me-2"></i>Smart Attendance System
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/admin">
+                    <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                </a>
+                <a class="nav-link" href="/manage-employees">
+                    <i class="fas fa-users me-1"></i>Manage Employees
+                </a>
+                <a class="nav-link active" href="/employee-logs">
+                    <i class="fas fa-history me-1"></i>Employee Logs
+                </a>
+                <a class="nav-link" href="/attendance-analytics">
+                    <i class="fas fa-chart-line me-1"></i>Analytics
+                </a>
+                <a class="nav-link" href="/logout">
+                    <i class="fas fa-sign-out-alt me-1"></i>Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-history me-2"></i>Employee Management Logs
+                        </h5>
+                        <small>Track all employee additions and deletions</small>
+                    </div>
+                    <div class="card-body">
+                        {% if logs %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th><i class="fas fa-user me-2"></i>Employee Name</th>
+                                        <th><i class="fas fa-key me-2"></i>PIN</th>
+                                        <th><i class="fas fa-tag me-2"></i>Action</th>
+                                        <th><i class="fas fa-calendar me-2"></i>Date & Time</th>
+                                        <th><i class="fas fa-info-circle me-2"></i>Status</th>
+                                        <th><i class="fas fa-cog me-2"></i>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for log in logs %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ log.employee_name }}</strong>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ log.employee_pin }}</span>
+                                        </td>
+                                        <td>
+                                            {% if log.action == 'ADDED' %}
+                                                <span class="badge bg-success">
+                                                    <i class="fas fa-plus me-1"></i>Added
+                                                </span>
+                                            {% elif log.action == 'DELETED' %}
+                                                <span class="badge bg-danger">
+                                                    <i class="fas fa-minus me-1"></i>Deleted
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <i class="fas fa-clock me-1 text-muted"></i>
+                                            {{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}
+                                        </td>
+                                        <td>
+                                            {% if log.action == 'ADDED' %}
+                                                <span class="text-success">
+                                                    <i class="fas fa-check-circle me-1"></i>Employee Added to System
+                                                </span>
+                                            {% elif log.action == 'DELETED' %}
+                                                <span class="text-danger">
+                                                    <i class="fas fa-trash me-1"></i>Employee Removed from System
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-danger" 
+                                                    title="Delete this log entry"
+                                                    data-log-id="{{ log.id }}"
+                                                    data-employee-name="{{ log.employee_name }}"
+                                                    data-action="{{ log.action }}">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Summary Statistics -->
+                        <div class="row mt-4">
+                            <div class="col-md-6">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title text-success">
+                                            <i class="fas fa-plus-circle me-2"></i>Total Added
+                                        </h5>
+                                        <h3 class="text-success">
+                                            {{ logs|selectattr('action', 'equalto', 'ADDED')|list|length }}
+                                        </h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title text-danger">
+                                            <i class="fas fa-minus-circle me-2"></i>Total Deleted
+                                        </h5>
+                                        <h3 class="text-danger">
+                                            {{ logs|selectattr('action', 'equalto', 'DELETED')|list|length }}
+                                        </h3>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {% else %}
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-history fa-4x mb-3"></i>
+                            <h4>No Employee Logs Found</h4>
+                            <p>Employee management activities will appear here once employees are added or deleted.</p>
+                            <a href="/manage-employees" class="btn btn-primary">
+                                <i class="fas fa-users me-2"></i>Manage Employees
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header">
+                <i class="fas fa-info-circle text-primary me-2"></i>
+                <strong class="me-auto">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                <!-- Toast message will be inserted here -->
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Delete log function - defined globally
+        async function deleteLog(logId, employeeName, action) {
+            console.log(`Delete button clicked: ID=${logId}, Name=${employeeName}, Action=${action}`);
+            
+            if (!confirm(`Are you sure you want to delete this log entry?\n\nEmployee: ${employeeName}\nAction: ${action}\n\nThis action cannot be undone.`)) {
+                console.log('Delete cancelled by user');
+                return;
+            }
+            
+            console.log('Proceeding with deletion...');
+            
+            try {
+                console.log('Sending delete request...');
+                const response = await fetch('/api/delete-employee-log', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        log_id: logId
+                    })
+                });
+                
+                console.log('Response received:', response.status);
+                const result = await response.json();
+                console.log('Response data:', result);
+                
+                if (result.status === 'success') {
+                    console.log('Delete successful, updating UI...');
+                    showToast(result.message, 'success');
+                    // Remove the row from the table using data attribute
+                    const button = document.querySelector(`button[data-log-id="${logId}"]`);
+                    const row = button ? button.closest('tr') : null;
+                    if (row) {
+                        console.log('Removing row from table...');
+                        row.remove();
+                        // Update statistics immediately after row removal
+                        updateStatistics();
+                    } else {
+                        console.error('Could not find row to remove');
+                        // Force page reload as fallback
+                        setTimeout(() => location.reload(), 1000);
+                    }
+                } else {
+                    console.error('Delete failed:', result.message);
+                    showToast('Error: ' + result.message, 'error');
+                }
+                
+            } catch (error) {
+                console.error('Network or parsing error:', error);
+                showToast('Error deleting log. Please try again.', 'error');
+            }
+        }
+        
+        // Auto-refresh every 30 seconds to show new logs
+        setInterval(function() {
+            location.reload();
+        }, 30000);
+        
+        // Show page load notification
+        document.addEventListener('DOMContentLoaded', function() {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = 'Employee logs loaded successfully';
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+            
+            // Test if deleteLog function is available
+            console.log('Delete function available:', typeof deleteLog === 'function');
+            
+            // Add click event listeners to all delete buttons as backup
+            const deleteButtons = document.querySelectorAll('button[data-log-id]');
+            console.log(`Found ${deleteButtons.length} delete buttons`);
+            
+            deleteButtons.forEach((button, index) => {
+                console.log(`Button ${index + 1}:`, button);
+                // Remove onclick and use event listener instead
+                button.removeAttribute('onclick');
+                button.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const logId = this.getAttribute('data-log-id');
+                    const employeeName = this.getAttribute('data-employee-name') || 'Unknown';
+                    const action = this.getAttribute('data-action') || 'Unknown';
+                    console.log(`Button clicked: ID=${logId}, Name=${employeeName}, Action=${action}`);
+                    deleteLog(logId, employeeName, action);
+                });
+            });
+        });
+        
+        // Update statistics after deletion
+        function updateStatistics() {
+            const rows = document.querySelectorAll('tbody tr');
+            let addedCount = 0;
+            let deletedCount = 0;
+            
+            // Count ADDED and DELETED actions in remaining rows
+            rows.forEach(row => {
+                const actionCell = row.querySelector('td:nth-child(3)');
+                if (actionCell) {
+                    const actionText = actionCell.textContent.trim();
+                    if (actionText.includes('Added')) {
+                        addedCount++;
+                    } else if (actionText.includes('Deleted')) {
+                        deletedCount++;
+                    }
+                }
+            });
+            
+            // Update the statistics cards
+            const addedCardEl = document.querySelector('.card .text-success h3');
+            const deletedCardEl = document.querySelector('.card .text-danger h3');
+            
+            if (addedCardEl) {
+                addedCardEl.textContent = addedCount;
+            }
+            if (deletedCardEl) {
+                deletedCardEl.textContent = deletedCount;
+            }
+            
+            console.log(`Statistics updated: ${addedCount} added, ${deletedCount} deleted`);
+            
+            // Add visual feedback for statistics update
+            if (addedCardEl && deletedCardEl) {
+                // Briefly highlight the updated cards
+                addedCardEl.style.transition = 'all 0.3s ease';
+                deletedCardEl.style.transition = 'all 0.3s ease';
+                
+                addedCardEl.style.backgroundColor = '#d4edda';
+                deletedCardEl.style.backgroundColor = '#f8d7da';
+                
+                setTimeout(() => {
+                    addedCardEl.style.backgroundColor = '';
+                    deletedCardEl.style.backgroundColor = '';
+                }, 1000);
+            }
+        }
+        
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            
+            // Update toast styling based on type
+            if (type === 'error') {
+                toast.querySelector('.toast-header i').className = 'fas fa-exclamation-triangle text-danger me-2';
+            } else {
+                toast.querySelector('.toast-header i').className = 'fas fa-check-circle text-success me-2';
+            }
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+        }
+    </script>
+</body>
+</html>

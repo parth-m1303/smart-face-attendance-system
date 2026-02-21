@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Attendance System - Login</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="login-body">
+    <div class="container-fluid h-100">
+        <div class="row h-100">
+            <!-- Left Side - Branding -->
+            <div class="col-lg-6 d-none d-lg-flex login-left">
+                <div class="d-flex flex-column justify-content-center align-items-center text-white">
+                    <div class="text-center">
+                        <i class="fas fa-user-check fa-5x mb-4"></i>
+                        <h1 class="display-4 fw-bold mb-3">Smart Attendance</h1>
+                        <p class="lead">Advanced Face Recognition System</p>
+                        <p class="mt-4">Secure • Fast • Reliable</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Side - Login Form -->
+            <div class="col-lg-6 d-flex align-items-center">
+                <div class="container">
+                    <div class="row justify-content-center">
+                        <div class="col-md-8 col-lg-6">
+                            <div class="login-card">
+                                <div class="text-center mb-4">
+                                    <i class="fas fa-building fa-3x text-primary mb-3"></i>
+                                    <h2 class="fw-bold">Welcome Back</h2>
+                                    <p class="text-muted">Choose your login method</p>
+                                </div>
+                                
+                                {% if error %}
+                                <div class="alert alert-danger" role="alert">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>{{ error }}
+                                </div>
+                                {% endif %}
+                                
+                                <!-- Login Type Selection -->
+                                <div class="login-type-selector mb-4">
+                                    <div class="btn-group w-100" role="group">
+                                        <input type="radio" class="btn-check" name="loginType" id="adminLogin" value="admin" checked>
+                                        <label class="btn btn-outline-primary" for="adminLogin">
+                                            <i class="fas fa-user-shield me-2"></i>Admin
+                                        </label>
+                                        
+                                        <input type="radio" class="btn-check" name="loginType" id="employeeLogin" value="employee">
+                                        <label class="btn btn-outline-primary" for="employeeLogin">
+                                            <i class="fas fa-users me-2"></i>Employee Section
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <!-- Login Form -->
+                                <form method="POST" action="/login" id="loginForm">
+                                    <input type="hidden" name="login_type" id="loginTypeInput" value="admin">
+                                    
+                                    <!-- Admin Login Fields -->
+                                    <div id="adminFields">
+                                        <div class="mb-3">
+                                            <label for="username" class="form-label">
+                                                <i class="fas fa-user me-2"></i>Username
+                                            </label>
+                                            <input type="text" class="form-control" id="username" name="username" 
+                                                   placeholder="Enter admin username" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="password" class="form-label">
+                                                <i class="fas fa-lock me-2"></i>Password
+                                            </label>
+                                            <input type="password" class="form-control" id="password" name="password" 
+                                                   placeholder="Enter admin password" required>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Employee Section Access Fields -->
+                                    <div id="employeeFields" style="display: none;">
+                                        <div class="mb-3">
+                                            <label for="employeeUsername" class="form-label">
+                                                <i class="fas fa-user-shield me-2"></i>Admin Username
+                                            </label>
+                                            <input type="text" class="form-control" id="employeeUsername" name="employee_username" 
+                                                   placeholder="Enter admin username" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="employeePassword" class="form-label">
+                                                <i class="fas fa-lock me-2"></i>Admin Password
+                                            </label>
+                                            <input type="password" class="form-control" id="employeePassword" name="employee_password" 
+                                                   placeholder="Enter admin password" required>
+                                        </div>
+                                        <div class="alert alert-info" style="display: none;">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            <strong>Note:</strong> Use admin credentials to access the employee attendance section.
+                                        </div>
+                                    </div>
+                                    
+                                    <button type="submit" class="btn btn-primary w-100 py-3 mb-3">
+                                        <i class="fas fa-sign-in-alt me-2"></i>Login
+                                    </button>
+                                </form>
+                                
+                                <!-- Demo Credentials -->
+                                <div class="demo-info" style="display: none;">
+                                    <small class="text-muted">
+                                        <strong>Demo Credentials:</strong><br>
+                                        Admin Login: username: <code>admin</code>, password: <code>admin123</code><br>
+                                        Employee Section: Use same admin credentials to access employee attendance area
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Handle login type switching
+        document.querySelectorAll('input[name="loginType"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const loginType = this.value;
+                const adminFields = document.getElementById('adminFields');
+                const employeeFields = document.getElementById('employeeFields');
+                const loginTypeInput = document.getElementById('loginTypeInput');
+                
+                loginTypeInput.value = loginType;
+                
+                if (loginType === 'admin') {
+                    adminFields.style.display = 'block';
+                    employeeFields.style.display = 'none';
+                    // Make admin fields required
+                    document.getElementById('username').required = true;
+                    document.getElementById('password').required = true;
+                    // Make employee fields not required
+                    document.getElementById('employeeUsername').required = false;
+                    document.getElementById('employeePassword').required = false;
+                } else {
+                    adminFields.style.display = 'none';
+                    employeeFields.style.display = 'block';
+                    // Make admin fields not required
+                    document.getElementById('username').required = false;
+                    document.getElementById('password').required = false;
+                    // Make employee fields required
+                    document.getElementById('employeeUsername').required = true;
+                    document.getElementById('employeePassword').required = true;
+                }
+            });
+        });
+        
+        // Auto-focus employee username field when employee section is selected
+        document.getElementById('employeeLogin').addEventListener('change', function() {
+            if (this.checked) {
+                setTimeout(() => {
+                    document.getElementById('employeeUsername').focus();
+                }, 100);
+            }
+        });
+        
+        // Debug form submission
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            console.log('Form submitted!');
+            console.log('Login type:', document.getElementById('loginTypeInput').value);
+            console.log('Username:', document.getElementById('username').value);
+            console.log('Password:', document.getElementById('password').value);
+            
+            // Check if employee section access and fields are valid
+            if (document.getElementById('loginTypeInput').value === 'employee') {
+                const employeeUsername = document.getElementById('employeeUsername').value;
+                const employeePassword = document.getElementById('employeePassword').value;
+                console.log('Employee section - Username:', employeeUsername);
+                console.log('Employee section - Password:', employeePassword);
+                if (!employeeUsername || !employeePassword) {
+                    e.preventDefault();
+                    alert('Please enter both Admin Username and Password to access employee section');
+                    return false;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Employees - Smart Attendance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="admin-body">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="/admin">
+                <i class="fas fa-building me-2"></i>Smart Attendance System
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/admin">
+                    <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                </a>
+                <a class="nav-link" href="/employee-logs">
+                    <i class="fas fa-history me-1"></i>Employee Logs
+                </a>
+                <a class="nav-link" href="/attendance-analytics">
+                    <i class="fas fa-chart-line me-1"></i>Analytics
+                </a>
+                <a class="nav-link" href="/logout">
+                    <i class="fas fa-sign-out-alt me-1"></i>Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- Add Employee Section -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-user-plus me-2"></i>Add New Employee
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="addEmployeeForm">
+                            <div class="mb-3">
+                                <label for="employeeName" class="form-label">
+                                    <i class="fas fa-user me-2"></i>Employee Name
+                                </label>
+                                <input type="text" class="form-control" id="employeeName" 
+                                       placeholder="Enter full name" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="employeePin" class="form-label">
+                                    <i class="fas fa-key me-2"></i>4-Digit PIN
+                                </label>
+                                <input type="text" class="form-control text-center" id="employeePin" 
+                                       placeholder="0000" maxlength="4" pattern="[0-9]{4}" required>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="employeePhone" class="form-label">
+                                    <i class="fas fa-phone me-2"></i>Phone Number
+                                </label>
+                                <input type="tel" class="form-control" id="employeePhone" 
+                                       placeholder="Enter phone number" required>
+                            </div>
+                            
+                            <!-- Camera Section -->
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    <i class="fas fa-camera me-2"></i>Capture Face Photo
+                                </label>
+                                <div class="camera-container">
+                                    <video id="addEmployeeVideo" autoplay muted playsinline style="display: none;"></video>
+                                    <canvas id="addEmployeeCanvas" style="display: none;"></canvas>
+                                    <div id="addEmployeePlaceholder" class="camera-placeholder">
+                                        <i class="fas fa-video fa-2x text-muted mb-2"></i>
+                                        <p class="text-muted mb-3">Click "Start Camera" to capture face</p>
+                                        <button type="button" class="btn btn-outline-primary" id="startCameraBtn">
+                                            <i class="fas fa-play me-2"></i>Start Camera
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-success" id="addEmployeeBtn" disabled>
+                                    <i class="fas fa-user-plus me-2"></i>Add Employee
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Delete Employee Section -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-user-minus me-2"></i>Delete Employee
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="deleteEmployeeForm">
+                            <div class="mb-3">
+                                <label for="deletePin" class="form-label">
+                                    <i class="fas fa-key me-2"></i>Employee PIN to Delete
+                                </label>
+                                <input type="text" class="form-control text-center" id="deletePin" 
+                                       placeholder="0000" maxlength="4" pattern="[0-9]{4}" required>
+                            </div>
+                            
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>Warning:</strong> This will permanently delete the employee and all their attendance records.
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-danger" id="deleteEmployeeBtn">
+                                    <i class="fas fa-user-minus me-2"></i>Delete Employee
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Current Employees List -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-users me-2"></i>Current Employees
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th><i class="fas fa-user me-2"></i>Name</th>
+                                        <th><i class="fas fa-key me-2"></i>PIN</th>
+                                        <th><i class="fas fa-phone me-2"></i>Phone</th>
+                                        <th><i class="fas fa-calendar me-2"></i>Added Date</th>
+                                        <th><i class="fas fa-cog me-2"></i>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="employeesTable">
+                                    {% for employee in employees %}
+                                    <tr>
+                                        <td>{{ employee.name }}</td>
+                                        <td>
+                                            <span class="badge bg-primary">{{ employee.original_pin }}</span>
+                                        </td>
+                                        <td>{{ employee.phone }}</td>
+                                        <td>{{ employee.created_at.strftime('%Y-%m-%d') if employee.created_at else 'Unknown' }}</td>
+                                        <td>
+                                            <button class="btn btn-sm btn-outline-danger" 
+                                                    onclick="deleteEmployeeByPin('{{ employee.original_pin }}')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                    
+                                    {% if employees|length == 0 %}
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            <i class="fas fa-users fa-3x mb-3"></i>
+                                            <p>No employees found. Add your first employee above.</p>
+                                        </td>
+                                    </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header">
+                <i class="fas fa-info-circle text-primary me-2"></i>
+                <strong class="me-auto">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                <!-- Toast message will be inserted here -->
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let addEmployeeStream = null;
+        let isAddEmployeeProcessing = false;
+        
+        // PIN input formatting
+        document.getElementById('employeePin').addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+        
+        document.getElementById('deletePin').addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+        
+        // Start camera for adding employee
+        document.getElementById('startCameraBtn').addEventListener('click', async function() {
+            try {
+                addEmployeeStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: 640, 
+                        height: 480,
+                        facingMode: 'user'
+                    } 
+                });
+                
+                const video = document.getElementById('addEmployeeVideo');
+                video.srcObject = addEmployeeStream;
+                video.style.display = 'block';
+                document.getElementById('addEmployeePlaceholder').style.display = 'none';
+                
+                video.onloadedmetadata = () => {
+                    video.play();
+                };
+                
+                // Enable add employee button
+                document.getElementById('addEmployeeBtn').disabled = false;
+                
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                showToast('Camera access denied or not available', 'error');
+            }
+        });
+        
+        // Add Employee Form
+        document.getElementById('addEmployeeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (isAddEmployeeProcessing) {
+                return;
+            }
+            
+            const name = document.getElementById('employeeName').value;
+            const pin = document.getElementById('employeePin').value;
+            const phone = document.getElementById('employeePhone').value;
+            
+            if (pin.length !== 4) {
+                showToast('PIN must be 4 digits', 'error');
+                return;
+            }
+            
+            isAddEmployeeProcessing = true;
+            const btn = document.getElementById('addEmployeeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Adding...';
+            
+            try {
+                // Capture image
+                const imageData = await captureAddEmployeeImage();
+                
+                // Send to server
+                const response = await fetch('/api/add-employee', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        pin: pin,
+                        phone: phone,
+                        image_data: imageData
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    showToast('Employee added successfully!', 'success');
+                    resetAddEmployeeForm();
+                    // Refresh the page to show new employee
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
+                } else {
+                    showToast('Error adding employee: ' + result.message, 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Error adding employee. Please try again.', 'error');
+            } finally {
+                isAddEmployeeProcessing = false;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-user-plus me-2"></i>Add Employee';
+            }
+        });
+        
+        // Delete Employee Form
+        document.getElementById('deleteEmployeeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const pin = document.getElementById('deletePin').value;
+            
+            if (pin.length !== 4) {
+                showToast('PIN must be 4 digits', 'error');
+                return;
+            }
+            
+            if (!confirm('Are you sure you want to delete this employee? This action cannot be undone.')) {
+                return;
+            }
+            
+            const btn = document.getElementById('deleteEmployeeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Deleting...';
+            
+            try {
+                const response = await fetch('/api/delete-employee', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        pin: pin
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    showToast('Employee deleted successfully!', 'success');
+                    document.getElementById('deletePin').value = '';
+                    // Refresh the page to update employee list
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
+                } else {
+                    showToast('Error deleting employee: ' + result.message, 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Error deleting employee. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-user-minus me-2"></i>Delete Employee';
+            }
+        });
+        
+        async function captureAddEmployeeImage() {
+            const video = document.getElementById('addEmployeeVideo');
+            const canvas = document.getElementById('addEmployeeCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            
+            ctx.drawImage(video, 0, 0);
+            
+            return canvas.toDataURL('image/jpeg', 0.8);
+        }
+        
+        function resetAddEmployeeForm() {
+            // Stop camera
+            if (addEmployeeStream) {
+                addEmployeeStream.getTracks().forEach(track => track.stop());
+                addEmployeeStream = null;
+            }
+            
+            // Reset form
+            document.getElementById('addEmployeeForm').reset();
+            document.getElementById('addEmployeeVideo').style.display = 'none';
+            document.getElementById('addEmployeePlaceholder').style.display = 'block';
+            document.getElementById('addEmployeeBtn').disabled = true;
+        }
+        
+        function deleteEmployeeByPin(pin) {
+            document.getElementById('deletePin').value = pin;
+            document.getElementById('deleteEmployeeForm').dispatchEvent(new Event('submit'));
+        }
+        
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            
+            // Update toast styling based on type
+            if (type === 'error') {
+                toast.querySelector('.toast-header i').className = 'fas fa-exclamation-triangle text-danger me-2';
+            } else {
+                toast.querySelector('.toast-header i').className = 'fas fa-check-circle text-success me-2';
+            }
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+        }
+        
+        // Clean up camera on page unload
+        window.addEventListener('beforeunload', function() {
+            if (addEmployeeStream) {
+                addEmployeeStream.getTracks().forEach(track => track.stop());
+            }
+        });
+    </script>
+</body>
+</html>

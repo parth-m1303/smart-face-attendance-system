@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Smart Attendance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="admin-body">
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-building me-2"></i>Smart Attendance System
+            </a>
+            
+            <div class="navbar-nav ms-auto">
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="dateDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-calendar-alt me-1"></i>
+                        <span id="selectedDate">Today</span>
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><h6 class="dropdown-header">Select Date</h6></li>
+                        <li><input type="date" class="form-control" id="datePicker" style="margin: 0.5rem;"></li>
+                    </ul>
+                </div>
+                
+                <div class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button" data-bs-toggle="dropdown">
+                        <i class="fas fa-user-shield me-1"></i>Admin
+                    </a>
+                    <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" href="/manage-employees">
+                            <i class="fas fa-users me-2"></i>Manage Employees
+                        </a></li>
+                        <li><a class="dropdown-item" href="/employee-logs">
+                            <i class="fas fa-history me-2"></i>Employee Logs
+                        </a></li>
+                        <li><a class="dropdown-item" href="/attendance-analytics">
+                            <i class="fas fa-chart-line me-2"></i>Attendance Analytics
+                        </a></li>
+                        <li><a class="dropdown-item" href="/admin-settings">
+                            <i class="fas fa-user-cog me-2"></i>Admin Settings
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="/logout">
+                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                        </a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div class="container-fluid mt-4">
+        <div class="row">
+            <!-- Present Employees -->
+            <div class="col-md-6">
+                <div class="card attendance-card">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-check-circle me-2"></i>Present Today
+                            <span class="badge bg-light text-dark ms-2" id="presentCount">{{ present_employees|length }}</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="presentList">
+                            {% for employee in present_employees %}
+                            <div class="employee-item present-item" data-employee-id="{{ employee.id }}" data-employee-name="{{ employee.name }}" data-status="present">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">{{ employee.name }}</h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock me-1"></i>
+                                            {% if employee.timestamp %}
+                                                {{ employee.timestamp.strftime('%H:%M:%S') }}
+                                            {% else %}
+                                                Manual Entry
+                                            {% endif %}
+                                        </small>
+                                    </div>
+                                    <button class="btn btn-outline-danger btn-sm toggle-btn" 
+                                            onclick="toggleAttendance('{{ employee.id }}', '{{ employee.name }}', 'absent')">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            
+                            {% if present_employees|length == 0 %}
+                            <div class="text-center text-muted py-4" id="presentEmptyState">
+                                <i class="fas fa-user-check fa-3x mb-3"></i>
+                                <p>No employees present today</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Absent Employees -->
+            <div class="col-md-6">
+                <div class="card attendance-card">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-times-circle me-2"></i>Absent Today
+                            <span class="badge bg-light text-dark ms-2" id="absentCount">{{ absent_employees|length }}</span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="absentList">
+                            {% for employee in absent_employees %}
+                            <div class="employee-item absent-item" data-employee-id="{{ employee.id }}" data-employee-name="{{ employee.name }}" data-status="absent">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h6 class="mb-1">{{ employee.name }}</h6>
+                                        <small class="text-muted">
+                                            <i class="fas fa-user-slash me-1"></i>Not Present
+                                        </small>
+                                    </div>
+                                    <button class="btn btn-outline-success btn-sm toggle-btn" 
+                                            onclick="toggleAttendance('{{ employee.id }}', '{{ employee.name }}', 'present')">
+                                        <i class="fas fa-check"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                            
+                            {% if absent_employees|length == 0 %}
+                            <div class="text-center text-muted py-4" id="absentEmptyState">
+                                <i class="fas fa-user-times fa-3x mb-3"></i>
+                                <p>All employees are present!</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-chart-bar me-2"></i>Today's Statistics
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-4">
+                                <div class="stat-item">
+                                    <h3 class="text-success" id="totalPresent">{{ present_employees|length }}</h3>
+                                    <p class="text-muted">Present</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-item">
+                                    <h3 class="text-danger" id="totalAbsent">{{ absent_employees|length }}</h3>
+                                    <p class="text-muted">Absent</p>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="stat-item">
+                                    <h3 class="text-primary" id="totalEmployees">{{ present_employees|length + absent_employees|length }}</h3>
+                                    <p class="text-muted">Total Employees</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header">
+                <i class="fas fa-info-circle text-primary me-2"></i>
+                <strong class="me-auto">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                <!-- Toast message will be inserted here -->
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Date picker functionality
+        document.getElementById('datePicker').addEventListener('change', async function() {
+            const selectedDate = this.value;
+            const today = new Date().toISOString().split('T')[0];
+            
+            if (selectedDate === today) {
+                document.getElementById('selectedDate').textContent = 'Today';
+            } else {
+                document.getElementById('selectedDate').textContent = selectedDate;
+            }
+            
+            // Fetch attendance data for the selected date
+            await loadAttendanceForDate(selectedDate);
+        });
+        
+        // Set today's date as default
+        document.getElementById('datePicker').value = new Date().toISOString().split('T')[0];
+        
+        // Load attendance data for a specific date
+        async function loadAttendanceForDate(date) {
+            try {
+                showToast('Loading attendance data for ' + date + '...', 'info');
+                
+                const response = await fetch(`/api/attendance-by-date?date=${date}`);
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    updateAttendanceLists(result.data);
+                    showToast(`Attendance data loaded for ${date}`, 'success');
+                } else {
+                    showToast('Error loading attendance data: ' + result.message, 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error loading attendance data:', error);
+                showToast('Error loading attendance data. Please try again.', 'error');
+            }
+        }
+        
+        // Update the attendance lists with new data
+        function updateAttendanceLists(data) {
+            const presentList = document.getElementById('presentList');
+            const absentList = document.getElementById('absentList');
+            const presentEmptyState = document.getElementById('presentEmptyState');
+            const absentEmptyState = document.getElementById('absentEmptyState');
+            
+            // Clear existing lists
+            presentList.innerHTML = '';
+            absentList.innerHTML = '';
+            
+            // Add present employees
+            if (data.present_employees.length > 0) {
+                data.present_employees.forEach(employee => {
+                    const employeeItem = createEmployeeItem(employee, 'present');
+                    presentList.appendChild(employeeItem);
+                });
+            } else {
+                // Show empty state for present list
+                if (presentEmptyState) {
+                    presentList.appendChild(presentEmptyState.cloneNode(true));
+                }
+            }
+            
+            // Add absent employees
+            if (data.absent_employees.length > 0) {
+                data.absent_employees.forEach(employee => {
+                    const employeeItem = createEmployeeItem(employee, 'absent');
+                    absentList.appendChild(employeeItem);
+                });
+            } else {
+                // Show empty state for absent list
+                if (absentEmptyState) {
+                    absentList.appendChild(absentEmptyState.cloneNode(true));
+                }
+            }
+            
+            // Update statistics
+            updateStatistics();
+        }
+        
+        // Create an employee item element
+        function createEmployeeItem(employee, status) {
+            const div = document.createElement('div');
+            div.className = `employee-item ${status}-item`;
+            div.setAttribute('data-employee-id', employee.id);
+            div.setAttribute('data-employee-name', employee.name);
+            div.setAttribute('data-status', status);
+            
+            const timestamp = employee.timestamp ? 
+                new Date(employee.timestamp).toLocaleTimeString() : 
+                'Manual Entry';
+            
+            const buttonClass = status === 'present' ? 'btn-outline-danger' : 'btn-outline-success';
+            const buttonIcon = status === 'present' ? 'fas fa-times' : 'fas fa-check';
+            const buttonAction = status === 'present' ? 'absent' : 'present';
+            const statusIcon = status === 'present' ? 'fas fa-clock' : 'fas fa-user-slash';
+            const statusText = status === 'present' ? timestamp : 'Not Present';
+            
+            div.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-1">${employee.name}</h6>
+                        <small class="text-muted">
+                            <i class="${statusIcon} me-1"></i>${statusText}
+                        </small>
+                    </div>
+                    <button class="btn ${buttonClass} btn-sm toggle-btn" 
+                            onclick="toggleAttendance('${employee.id}', '${employee.name}', '${buttonAction}')">
+                        <i class="${buttonIcon}"></i>
+                    </button>
+                </div>
+            `;
+            
+            return div;
+        }
+        
+        // Toggle attendance function
+        async function toggleAttendance(employeeId, employeeName, newStatus) {
+            try {
+                const currentDate = document.getElementById('datePicker').value;
+                const response = await fetch('/api/toggle-attendance', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        employee_id: employeeId,
+                        employee_name: employeeName,
+                        status: newStatus.toUpperCase(),
+                        date: currentDate
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    // Move employee between lists
+                    moveEmployeeBetweenLists(employeeId, employeeName, newStatus);
+                    updateStatistics();
+                    showToast(`${employeeName} marked as ${newStatus}`);
+                } else {
+                    showToast('Error updating attendance: ' + result.message, 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showToast('Error updating attendance. Please try again.', 'error');
+            }
+        }
+        
+        function moveEmployeeBetweenLists(employeeId, employeeName, newStatus) {
+            const presentList = document.getElementById('presentList');
+            const absentList = document.getElementById('absentList');
+            const presentEmptyState = document.getElementById('presentEmptyState');
+            const absentEmptyState = document.getElementById('absentEmptyState');
+            
+            // Find the employee item
+            let employeeItem = null;
+            if (newStatus === 'present') {
+                // Moving from absent to present
+                employeeItem = document.querySelector(`[data-employee-id="${employeeId}"][data-status="absent"]`);
+                if (employeeItem) {
+                    employeeItem.setAttribute('data-status', 'present');
+                    employeeItem.querySelector('.btn').className = 'btn btn-outline-danger btn-sm toggle-btn';
+                    employeeItem.querySelector('.btn').innerHTML = '<i class="fas fa-times"></i>';
+                    employeeItem.querySelector('.btn').setAttribute('onclick', `toggleAttendance('${employeeId}', '${employeeName}', 'absent')`);
+                    
+                    // Update timestamp
+                    const timestampElement = employeeItem.querySelector('small');
+                    timestampElement.innerHTML = '<i class="fas fa-clock me-1"></i>' + new Date().toLocaleTimeString();
+                    
+                    // Hide present empty state if it exists
+                    if (presentEmptyState) {
+                        presentEmptyState.style.display = 'none';
+                    }
+                    
+                    // Move to present list
+                    presentList.appendChild(employeeItem);
+                }
+            } else {
+                // Moving from present to absent
+                employeeItem = document.querySelector(`[data-employee-id="${employeeId}"][data-status="present"]`);
+                if (employeeItem) {
+                    employeeItem.setAttribute('data-status', 'absent');
+                    employeeItem.querySelector('.btn').className = 'btn btn-outline-success btn-sm toggle-btn';
+                    employeeItem.querySelector('.btn').innerHTML = '<i class="fas fa-check"></i>';
+                    employeeItem.querySelector('.btn').setAttribute('onclick', `toggleAttendance('${employeeId}', '${employeeName}', 'present')`);
+                    
+                    // Update status text
+                    const timestampElement = employeeItem.querySelector('small');
+                    timestampElement.innerHTML = '<i class="fas fa-user-slash me-1"></i>Not Present';
+                    
+                    // Hide absent empty state if it exists
+                    if (absentEmptyState) {
+                        absentEmptyState.style.display = 'none';
+                    }
+                    
+                    // Move to absent list
+                    absentList.appendChild(employeeItem);
+                }
+            }
+        }
+        
+        function updateStatistics() {
+            const presentCount = document.querySelectorAll('[data-status="present"]').length;
+            const absentCount = document.querySelectorAll('[data-status="absent"]').length;
+            const totalCount = presentCount + absentCount;
+            
+            // Update counts
+            document.getElementById('presentCount').textContent = presentCount;
+            document.getElementById('absentCount').textContent = absentCount;
+            document.getElementById('totalPresent').textContent = presentCount;
+            document.getElementById('totalAbsent').textContent = absentCount;
+            document.getElementById('totalEmployees').textContent = totalCount;
+            
+            // Show/hide empty state messages
+            const presentEmptyState = document.getElementById('presentEmptyState');
+            const absentEmptyState = document.getElementById('absentEmptyState');
+            
+            if (presentEmptyState) {
+                presentEmptyState.style.display = presentCount === 0 ? 'block' : 'none';
+            }
+            
+            if (absentEmptyState) {
+                absentEmptyState.style.display = absentCount === 0 ? 'block' : 'none';
+            }
+        }
+        
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            
+            // Update toast styling based on type
+            const iconElement = toast.querySelector('.toast-header i');
+            if (type === 'error') {
+                iconElement.className = 'fas fa-exclamation-triangle text-danger me-2';
+            } else if (type === 'info') {
+                iconElement.className = 'fas fa-info-circle text-info me-2';
+            } else {
+                iconElement.className = 'fas fa-check-circle text-success me-2';
+            }
+            
+            const bsToast = new bootstrap.Toast(toast);
+            bsToast.show();
+        }
+        
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            // In a real implementation, you would refresh the data from the server
+            console.log('Auto-refreshing attendance data...');
+        }, 30000);
+    </script>
+</body>
+</html>

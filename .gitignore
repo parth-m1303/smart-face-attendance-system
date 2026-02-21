@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Environment & secrets
+config.env
+.env
+.env.*
+!.env.example
+
+# Database & backups
+instance/*.db
+instance/attendance.db
+backups/*.db
+backups/*.sql
+backups/*.sql.gz
+
+# Logs
+*.log
+attendance.log
+backup.log
+logs/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Temp / misc
+*.tmp
+cookies.txt
